@@ -1,6 +1,12 @@
 import React from 'react';
 import '../../styles/plant-card.css';
 
+// Lower-case species keyword for each photo in plantImages (same order).
+const PLANT_LABELS = [
+  'monstera', 'succulent', 'rose', 'snake', 'basil', 'mango', 'tulip', 'aloe', 'cactus', 'fern',
+  'spider', 'zz', 'philodendron', 'jade', 'dracaena', 'calathea', 'bamboo', 'orchid', 'tropical', 'houseplant',
+];
+
 const PlantCard = ({ plant, onEdit, onDelete, onEnvironmentData, onHealthRecord, onCareTasks }) => {
   // Plant images based on plant type or use specific plant images
   const getPlantImage = () => {
@@ -30,6 +36,14 @@ const PlantCard = ({ plant, onEdit, onDelete, onEnvironmentData, onHealthRecord,
       'https://images.unsplash.com/photo-1448375240586-882707db888b?w=300&h=200&fit=crop&q=80'  // Houseplant collection
     ];
     
+    // Prefer the photo whose species matches the nickname; otherwise fall back to the id.
+    const name = (plant.nickname || '').toLowerCase();
+    const byName = plantImages.findIndex((_, i) => {
+      const label = PLANT_LABELS[i];
+      return label && name.includes(label);
+    });
+    if (byName >= 0) return plantImages[byName];
+
     return plantImages[plant.id % plantImages.length];
   };
   

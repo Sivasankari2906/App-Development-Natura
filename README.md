@@ -44,7 +44,43 @@ npm install
 npm start
 ```
 
-The frontend calls the API at `http://localhost:8080/api`.
+The frontend calls the API at `http://localhost:8080/api` unless `REACT_APP_API_URL` says otherwise.
+
+## Deploy
+
+### With Docker Compose (MySQL, backend and frontend)
+
+```bash
+cp .env.example .env        # then edit .env
+openssl rand -base64 48     # paste into JWT_SECRET
+docker compose up --build -d
+```
+
+`docker-compose.yml` refuses to start unless `MYSQL_ROOT_PASSWORD`, `DB_PASSWORD` and `JWT_SECRET` are set in `.env`. Ports are published on `127.0.0.1` only (frontend `127.0.0.1:3000`, backend `127.0.0.1:8080`); put a TLS reverse proxy in front for public use. MySQL data lives in the `natura-mysql` volume, and Hibernate creates the tables at first start. Do not set `DB_USERNAME=root` with compose, because the MySQL image creates `DB_USERNAME` as a separate user.
+
+### Settings that decide whether it works
+
+| Variable | Used by | Meaning |
+|---|---|---|
+| `REACT_APP_API_URL` | frontend, **build time** | Backend root the browser calls, without `/api` or a trailing slash. Default `http://localhost:8080`. Compose passes it as a build arg: rebuild the frontend after changing it. |
+| `CORS_ALLOWED_ORIGINS` | backend | Must contain the exact address the browser loads the frontend from, for example `https://natura.example.com`. |
+| `FRONTEND_URL` | backend | Base of the password reset link. |
+| `DB_URL` | backend | `jdbc:mysql://HOST:3306/DATABASE?useSSL=false&allowPublicKeyRetrieval=true`. Compose sets it to the `mysql` service. Use `useSSL=true` against a managed MySQL that offers TLS. |
+| `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` | backend | See Configuration above. |
+| `ADMIN_*` | backend | Creates the first admin at startup. |
+| `SPRING_MAIL_*`, `MAIL_FROM` | backend | SMTP for reset links and care reminders. |
+
+### Without Docker
+
+```bash
+cd backend && ./mvnw -B -DskipTests package
+DB_URL='jdbc:mysql://127.0.0.1:3306/natura?useSSL=false&allowPublicKeyRetrieval=true' \
+DB_USERNAME=... DB_PASSWORD=... JWT_SECRET=... java -jar target/SpringBootEmp-0.0.1-SNAPSHOT.jar
+
+cd frontend/natura && REACT_APP_API_URL=https://api.example.com npm run build   # serve build/ with any static server
+```
+
+The backend needs Java 17 and MySQL 8. It listens on all interfaces unless you set `SERVER_ADDRESS` (for example `127.0.0.1` behind a proxy on the same host). The Docker files were written but not built or run in this environment (Docker was not available), so run `docker compose build` once before relying on them.
 
 ## Password reset and reminders
 

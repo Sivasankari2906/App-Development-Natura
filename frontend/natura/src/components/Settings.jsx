@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { API_URL } from '../config';
 import '../styles/modal.css';
 import '../styles/settings.css';
 import '../styles/professional-settings.css';
@@ -20,7 +21,7 @@ const Settings = ({ isOpen, onClose }) => {
     try {
       setLoading(true);
       const token = localStorage.getItem("accessToken");
-      const response = await axios.get('http://localhost:8080/api/auth/me', {
+      const response = await axios.get(`${API_URL}/auth/me`, {
         headers: {
           Authorization: `Bearer ${token}`,
         }
@@ -49,7 +50,7 @@ const Settings = ({ isOpen, onClose }) => {
     const next = { ...prefs, [name]: value };
     try {
       const token = localStorage.getItem("accessToken");
-      await axios.put('http://localhost:8080/api/auth/me/notifications', { [name]: value }, {
+      await axios.put(`${API_URL}/auth/me/notifications`, { [name]: value }, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setUser({ ...user, notificationPreferences: JSON.stringify(next) });
@@ -68,7 +69,7 @@ const Settings = ({ isOpen, onClose }) => {
   const handleSave = async () => {
     try {
       const token = localStorage.getItem("accessToken");
-      await axios.put('http://localhost:8080/api/auth/me', formData, {
+      await axios.put(`${API_URL}/auth/me`, formData, {
         headers: {
           Authorization: `Bearer ${token}`,
         }

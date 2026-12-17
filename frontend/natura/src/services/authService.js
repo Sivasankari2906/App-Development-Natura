@@ -1,6 +1,7 @@
 import axios from "axios";
+import { API_URL as API_ROOT } from "../config";
 
-const API_URL = "http://localhost:8080/api/auth"; // Spring Boot backend
+const API_URL = `${API_ROOT}/auth`;
 
 // Login
 export const login = async ({ username, password }) => {

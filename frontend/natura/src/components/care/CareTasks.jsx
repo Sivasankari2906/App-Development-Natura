@@ -6,15 +6,36 @@ import {
   rescheduleTask,
   getCareStatistics,
 } from '../../services/careScheduleService';
+import { getPlants } from '../../services/plantService';
 import "../../styles/careScheduler.css";
 import "../../styles/professional-components.css";
 
-const CareTasks = ({ plantId }) => {
+const CareTasks = ({ plantId: initialPlantId }) => {
+  const [plantId, setPlantId] = useState(initialPlantId || null);
+  const [plants, setPlants] = useState([]);
   const [careTasks, setCareTasks] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(Boolean(plantId));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    setPlantId(initialPlantId || null);
+  }, [initialPlantId]);
+
+  useEffect(() => {
+    let active = true;
+    getPlants()
+      .then((res) => {
+        if (!active) return;
+        setPlants(Array.isArray(res.data) ? res.data : res.data?.content || []);
+      })
+      .catch(() => active && setPlants([]));
+    getCareStatistics()
+      .then((res) => active && setStats(res.data))
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   const fetchCareTasks = useCallback(async () => {
     try {
@@ -73,8 +94,12 @@ const CareTasks = ({ plantId }) => {
   const isOverdue = (task) =>
     task.status === 'PENDING' && new Date(task.scheduledDate) < new Date();
 
-  if (!plantId) return <p>Select a plant to see its care tasks.</p>;
-  if (loading) return <p>Loading care tasks...</p>;
+  const handleSelect = (e) => {
+    const value = e.target.value;
+    setCareTasks([]);
+    setError('');
+    setPlantId(value ? Number(value) : null);
+  };
 
   return (
     <div className="care-tasks-container">
@@ -84,11 +109,26 @@ const CareTasks = ({ plantId }) => {
           {stats.overdue} overdue | {stats.completionRate}% completion
         </p>
       )}
+      <div className="care-toolbar">
+        <label htmlFor="care-plant-select">Plant</label>
+        <select id="care-plant-select" value={plantId || ''} onChange={handleSelect}>
+          <option value="">Select a plant...</option>
+          {plants.map((p) => (
+            <option key={p.id} value={p.id}>{p.nickname}</option>
+          ))}
+        </select>
+        {plantId && (
+          <button className="btn-generate" onClick={handleGenerate} disabled={busy}>
+            {busy ? 'Working...' : 'Generate 30-day schedule'}
+          </button>
+        )}
+      </div>
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="btn-generate" onClick={handleGenerate} disabled={busy}>
-        {busy ? 'Working...' : 'Generate 30-day schedule'}
-      </button>
-      {careTasks.length === 0 ? (
+      {!plantId ? (
+        <p>Select a plant to see its care tasks.</p>
+      ) : loading ? (
+        <p>Loading care tasks...</p>
+      ) : careTasks.length === 0 ? (
         <div className="empty-state">
           <div className="empty-icon">📅</div>
           <h3>No Care Tasks</h3>

@@ -35,11 +35,14 @@ services:
       ADMIN_USERNAME: ${ADMIN_USERNAME:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
-      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
-      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
-      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
-      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      # SMTP: no value here on purpose. Compose passes the variable through only when it is set in .env;
+      # an empty SPRING_MAIL_HOST would make Spring try localhost:587 instead of logging/skipping mail.
+      SPRING_MAIL_HOST:
+      SPRING_MAIL_PORT:
+      SPRING_MAIL_USERNAME:
+      SPRING_MAIL_PASSWORD:
       MAIL_FROM: ${MAIL_FROM:-no-reply@natura.local}
+      APP_MAIL_LOG_BODY: ${APP_MAIL_LOG_BODY:-false}
     ports:
       - "127.0.0.1:8080:8080"
 
